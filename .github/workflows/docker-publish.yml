@@ -30,7 +30,7 @@ concurrency:
 jobs:
   publish:
     # Do not try to publish from forks
-    if: github.repository == 'spring-petclinic/spring-petclinic-microservices'
+    if: github.repository == 'gassim1/spring-petclinic-microservices'
     runs-on: ubuntu-latest
 
     steps:
