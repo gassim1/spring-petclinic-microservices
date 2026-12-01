@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    kompose.cmd: kompose convert -f docker-compose.yml -o ./k8s-manifests/
+    kompose.version: 1.39.0 (f90c0f540)
+  labels:
+    io.kompose.service: visits-service
+  name: visits-service
+  namespace: petclinic
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      io.kompose.service: visits-service
+  template:
+    metadata:
+      annotations:
+        kompose.cmd: kompose convert -f docker-compose.yml -o ./k8s-manifests/
+        kompose.version: 1.39.0 (f90c0f540)
+      labels:
+        io.kompose.service: visits-service
+    spec:
+      containers:
+        - image: springcommunity/spring-petclinic-visits-service:latest
+          imagePullPolicy: Never
+          name: visits-service
+          env:
+            # Points to the config-server Kubernetes Service
+            - name: SPRING_CONFIG_IMPORT
+              value: "optional:configserver:http://config-server:8888/"
+            - name: CONFIG_SERVER_URL
+              value: "http://config-server:8888"
+            # Points to the discovery-server (Eureka) Kubernetes Service
+            - name: EUREKA_CLIENT_SERVICEURL_DEFAULTZONE
+              value: "http://discovery-server:8761/eureka/"
+            # Optional: Tells Eureka to register Pod IPs instead of container hostnames
+            - name: EUREKA_INSTANCE_PREFER_IP_ADDRESS
+              value: "true"
+
+          ports:
+            - containerPort: 8082
+              protocol: TCP
+          resources:
+            limits:
+              memory: "336870912"
+      restartPolicy: Always

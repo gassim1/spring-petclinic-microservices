@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    kompose.cmd: kompose convert -f docker-compose.yml -o ./k8s-manifests/
+    kompose.version: 1.39.0 (f90c0f540)
+  labels:
+    io.kompose.service: genai-service
+  name: genai-service
+  namespace: petclinic
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      io.kompose.service: genai-service
+  template:
+    metadata:
+      annotations:
+        kompose.cmd: kompose convert -f docker-compose.yml -o ./k8s-manifests/
+        kompose.version: 1.39.0 (f90c0f540)
+      labels:
+        io.kompose.service: genai-service
+    spec:
+      containers:
+        - env:
+            - name: AZURE_OPENAI_ENDPOINT
+            - name: AZURE_OPENAI_KEY
+            - name: OPENAI_API_KEY
+            - name: SPRING_CONFIG_IMPORT
+              value: "optional:configserver:http://config-server:8888/"
+            - name: CONFIG_SERVER_URL
+              value: "http://config-server:8888"
+            # Points to the discovery-server (Eureka) Kubernetes Service
+            - name: EUREKA_CLIENT_SERVICEURL_DEFAULTZONE
+              value: "optional:http://discovery-server:8761/eureka/"
+
+          image: springcommunity/spring-petclinic-genai-service:latest
+          imagePullPolicy: Never
+          name: genai-service
+          ports:
+            - containerPort: 8084
+              protocol: TCP
+          resources:
+            limits:
+              memory: "236870912"
+      restartPolicy: Always
