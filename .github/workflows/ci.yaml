@@ -1,0 +1,83 @@
+name: CI Build, Scan, and Push
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  REGISTRY: ghcr.io
+  # Lowercase GitHub username/org required by ghcr.io
+  OWNER: ${{ github.repository_owner }}
+
+jobs:
+  build-scan-push:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      # 1. Run tests
+      - name: Run Maven tests
+        run: ./mvnw test
+
+      # 2. Log in to GitHub Container Registry (ghcr.io)
+      - name: Log in to ghcr.io
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # 3. Build Docker images via pom.xml
+      # Note: Spring Petclinic uses the 'buildDocker' profile (or 'spring-boot:build-image')
+      - name: Build Docker images with Maven
+        run: ./mvnw clean package -PbuildDocker -DskipTests
+
+      # 4. Retag built local images for ghcr.io with the commit SHA
+      - name: Tag images for ghcr.io
+        run: |
+          OWNER_LOWER=$(echo "${{ env.OWNER }}" | tr '[:upper:]' '[:lower:]')
+          echo "OWNER_LOWER=$OWNER_LOWER" >> $GITHUB_ENV
+
+          # Finds all newly built local images (excluding base/system images)
+          for img in $(docker images --format "{{.Repository}}" | grep "spring-petclinic"); do
+            service_name=$(basename "$img")
+            docker tag "$img:latest" "ghcr.io/$OWNER_LOWER/$service_name:${{ github.sha }}"
+          done
+
+      # 5. Scan every built image with Trivy
+      - name: Scan images with Trivy
+        run: |
+          sudo apt-get update && sudo apt-get install -y wget apt-transport-https gnupg lsb-release
+          wget -qO - https://github.io | gpg --dearmor | sudo tee /usr/share/keyrings/trivy.gpg > /dev/null
+          echo "deb [signed-by=/usr/share/keyrings/trivy.gpg] https://github.io $(lsb_release -sc) main" | sudo tee /etc/apt/sources.list.d/trivy.list
+          sudo apt-get update && sudo apt-get install -y trivy
+
+          for img in $(docker images --format "{{.Repository}}:{{.Tag}}" | grep "ghcr.io/$OWNER_LOWER/"); do
+            echo "=== Scanning $img ==="
+            trivy image --severity HIGH,CRITICAL --exit-code 0 "$img"
+          done
+
+      # 6. Push all tagged images to ghcr.io
+      - name: Push images to ghcr.io
+        if: github.event_name != 'pull_request'
+        run: |
+          for img in $(docker images --format "{{.Repository}}:{{.Tag}}" | grep "ghcr.io/$OWNER_LOWER/"); do
+            docker push "$img"
+          done
+
