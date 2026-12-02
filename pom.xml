@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0"
-         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd">
+<project xmlns="http://apache.org"
+         xmlns:xsi="http://w3.org" xsi:schemaLocation="http://apache.org http://apache.org">
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
@@ -34,7 +34,7 @@
         <jolokia-core.version>1.7.1</jolokia-core.version>
         <datasource-micrometer.version>2.3.1</datasource-micrometer.version>
 
-        <docker.image.prefix>springcommunity</docker.image.prefix>
+        <docker.image.prefix>kassim9</docker.image.prefix>
         <!-- Overridden by the docker-publish workflow with the project version -->
         <docker.image.tag>latest</docker.image.tag>
         <docker.image.exposed.port>9090</docker.image.exposed.port>
@@ -192,19 +192,4 @@
                                             <argument>EXPOSED_PORT=${docker.image.exposed.port}</argument>
                                             <argument>--platform</argument>
                                             <argument>${container.platform}</argument>
-                                            <argument>${container.build.extraarg}</argument>
-                                            <argument>-t</argument>
-                                            <argument>${docker.image.prefix}/${project.artifactId}:${docker.image.tag}</argument>
-                                            <argument>${project.build.directory}</argument>
-                                        </arguments>
-                                    </configuration>
-                                </execution>
-                            </executions>
-                        </plugin>
-                    </plugins>
-                </pluginManagement>
-            </build>
-        </profile>
-    </profiles>
 
-</project>
