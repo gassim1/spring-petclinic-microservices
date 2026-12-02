@@ -1,12 +1,12 @@
 # Builds the multi-architecture (linux/amd64 + linux/arm64) Docker images of every
-# microservice and pushes them to Docker Hub (https://hub.docker.com/u/springcommunity).
+# microservice and pushes them to Docker Hub (https://docker.com).
 #
 # Triggered when a GitHub release (tag v<version>) is published. Each image is tagged with
 # the project version (<version>) and with "latest" (except for pre-releases).
 # It can also be started manually on an existing tag (re-publication).
 #
 # Required repository (or organization) secrets:
-#   DOCKERHUB_USERNAME : Docker Hub account allowed to push to the springcommunity namespace
+#   DOCKERHUB_USERNAME : Docker Hub account allowed to push to the kassim9 namespace
 #   DOCKERHUB_TOKEN    : Docker Hub access token (Read & Write) of this account
 name: Publish Docker images
 
@@ -29,8 +29,8 @@ concurrency:
 
 jobs:
   publish:
-    # Do not try to publish from forks
-    if: github.repository == 'gassim1/spring-petclinic-microservice'
+    # Run only on your repository
+    if: github.repository == 'gassim1/spring-petclinic-microservices'
     runs-on: ubuntu-latest
 
     steps:
@@ -66,26 +66,28 @@ jobs:
           # Makes "docker build" (used by the buildDocker Maven profile) an alias of "docker buildx build"
           install: true
 
-     # - name: Log in to Docker Hub
-   #     uses: docker/login-action@v3
-   #     with:
-    #      username: ${{ secrets.DOCKERHUB_USERNAME }}
-     #     password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Build and push the ${{ steps.version.outputs.version }} images
         run: >
           ./mvnw -B install -P buildDocker -DskipTests
           -Ddocker.image.tag=${{ steps.version.outputs.version }}
           -Dcontainer.platform=linux/amd64,linux/arm64
-      # -Dcontainer.build.extraarg
+          -Dcontainer.build.extraarg=--push
 
-#      - name: Move the latest tag
-#        if: (github.event_name == 'release' && !github.event.release.prerelease) || inputs.tag-latest
-#        env:
-#          VERSION: ${{ steps.version.outputs.version }}
-#        run: |
- #         for module in $(sed -n 's:.*<module>\(.*\)</module>.*:\1:p' pom.xml); do
-  #          docker buildx imagetools create \
-   #           -t "springcommunity/${module}:latest" \
-    #          "springcommunity/${module}:${VERSION}"
-     #     done
+      - name: Move the latest tag
+        if: (github.event_name == 'release' && !github.event.release.prerelease) || inputs.tag-latest
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          for module in $(sed -n 's:.*<module>\(.*\)</module>.*:\1:p' pom.xml); do
+            docker buildx imagetools create \
+              -t "kassim9/${module}:latest" \
+              "kassim9/${module}:${VERSION}"
+          done
+
+  
