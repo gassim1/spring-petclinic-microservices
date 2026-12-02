@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-  #branches: [main]
+    branches: [main]
   pull_request:
 
 # Cancel older runs of the same branch/PR when a new commit arrives
