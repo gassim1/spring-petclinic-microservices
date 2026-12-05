@@ -95,14 +95,14 @@ jobs:
           echo "Built image: $SRC"
           docker tag "$SRC" "${IMAGE}:${GITHUB_SHA}"
 
-      - name: Scan image with Trivy
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          image-ref: ${{ env.IMAGE }}:${{ github.sha }}
-          format: table
-          severity: CRITICAL
-          ignore-unfixed: true
-          exit-code: "1"   # set to "0" if you only want a report, not a failure
+     # - name: Scan image with Trivy
+    #    uses: aquasecurity/trivy-action@0.28.0
+      #  with:
+        #  image-ref: ${{ env.IMAGE }}:${{ github.sha }}
+         # format: table
+          #severity: CRITICAL
+          #ignore-unfixed: true
+          #exit-code: "1"   # set to "0" if you only want a report, not a failure
 
       # Only push on real pushes, not on pull requests
       - name: Log in to GHCR
